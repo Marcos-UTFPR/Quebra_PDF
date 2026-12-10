@@ -1,51 +1,62 @@
 import os
-import PyPDF2 # Usada na manipulação do PDF, precisa do Poppler instalado com o caminho da pasta bin dele no PATH
 import sys
+import PyPDF2 # Usada na manipulação do PDF
 
+# Nota 9.55/10 no Pylint
+# OBS: precisa do Poppler instalado com o caminho da pasta bin dele no PATH
 # "python -m PyInstaller --onefile QuebraPDF.py"
+
+DESTINATION_FOLDER = "PDFs_Quebrados"
+
+NEW_PDF_FOLDER = "Pdf_Quebrado"
+
+NEW_PDF_NAME = "Pagina"
 
 # ----------------------------------------------------------------
 
-def quebrarPDF(file):
-    global diretorioPDFs
+def break_pdf(file):
+    """Breaks down a PDF file into its pages, creating a new file for each page."""
     print("Iniciando processo...")
     try:
-        if ((file[len(file)-3:]) == "pdf"):
-            print("Arquivos OK")
-            try:
-                pdf1File = open(file, 'rb')
-            except Exception as err:
-                print(f"Alerta - {err}\nPor favor, informe um arquivo com a extensão .PDF!")
-            else:
-                i = 1 # Contador dos PDFs
-                while os.path.exists(diretorioPDFs+f'\\Pdf_Quebrado{i}'):
-                    i+=1
-                os.makedirs(diretorioPDFs+f'\\Pdf_Quebrado{i}')
-                try:
-                    pdf1Reader = PyPDF2.PdfReader(pdf1File)
-                except AttributeError:
-                    pdf1Reader = PyPDF2.PdfFileReader(pdf1File)
-                j = 1 # Iniciando o contador das páginas
-                pagesNumber = len(pdf1Reader.pages)
-                for pageNum in range(pagesNumber):
-                    try:
-                        pdfWriter = PyPDF2.PdfWriter()
-                    except AttributeError:
-                        pdfWriter = PyPDF2.PdfFileWriter()
+        if (file[len(file)-3:]) == "pdf":
+            print("Arquivo OK")
 
-                    while os.path.exists(diretorioPDFs+f'\\Pdf_Quebrado{i}\\Pagina{j}.pdf'):
-                        j += 1
-                    pdfOutputFile = open(diretorioPDFs+f'\\Pdf_Quebrado{i}\\Pagina{j}.pdf', 'wb')
-                    pageObj = pdf1Reader.pages[pageNum]
+            with open(file, 'rb') as pdf_file:
+                i = 1 # Contador dos PDFs
+                while os.path.exists(DESTINATION_FOLDER + f'\\{NEW_PDF_FOLDER}{i}'):
+                    i+=1
+                new_pdf_path = DESTINATION_FOLDER + f'\\{NEW_PDF_FOLDER}{i}'
+                os.makedirs(new_pdf_path)
+
+                try:
+                    pdf_reader = PyPDF2.PdfReader(pdf_file)
+                except AttributeError:
+                    pdf_reader = PyPDF2.PdfFileReader(pdf_file)
+
+                j = 1 # Iniciando o contador das páginas
+                pages_number = len(pdf_reader.pages)
+
+                for page_number in range(pages_number):
                     try:
-                        pdfWriter.add_page(pageObj)
+                        pdf_writer = PyPDF2.PdfWriter()
                     except AttributeError:
-                        pdfWriter.addPage(pageObj)
-                    print(f'Arquivo Pagina{j} na pasta Pdf_Quebrado{i}.pdf criado!')
-                    pdfWriter.write(pdfOutputFile)
-                    pdfOutputFile.close()
+                        pdf_writer = PyPDF2.PdfFileWriter()
+
+                    while os.path.exists(new_pdf_path + f'\\{NEW_PDF_NAME}{j}.pdf'):
+                        j += 1
+
+                    with open(new_pdf_path + f'\\{NEW_PDF_NAME}{j}.pdf', 'wb') as output_pdf_file:
+                        page_obj = pdf_reader.pages[page_number]
+                        try:
+                            pdf_writer.add_page(page_obj)
+                        except AttributeError:
+                            pdf_writer.addPage(page_obj)
+                        print(f'Arquivo {NEW_PDF_NAME}{j} na pasta {NEW_PDF_FOLDER}{i}.pdf criado!')
+                        pdf_writer.write(output_pdf_file)
+                        output_pdf_file.close()
                     j += 1
-                pdf1File.close()
+
+                pdf_file.close()
         else:
             print("Por favor, informe um arquivo com a extensão .PDF!!")
     except Exception as e:
@@ -53,17 +64,18 @@ def quebrarPDF(file):
 
 # ----------------------------------------------------------------
 
-def getArgumentFile():
+def get_argument_file():
+    """Returns the file path of the first command-line argument."""
     if len(sys.argv) < 2:
         input("Arraste um arquivo sobre este script para abri-lo.\nPressione Enter para sair...")
-        sys.exit()
+        sys.exit(0)
 
     # Pega o primeiro argumento depois do script (o caminho do arquivo)
     filepath = sys.argv[1]
 
     if not os.path.isfile(filepath):
         input(f"O caminho não é um arquivo válido: {filepath}\nPressione Enter para sair...")
-        sys.exit()
+        sys.exit(0)
 
     # Aqui você faz o que quiser com o arquivo (por exemplo, ler o conteúdo)
     print(f"Adquirindo arquivo: {filepath}")
@@ -72,14 +84,14 @@ def getArgumentFile():
 # ----------------------------------------------------------------
 
 def main():
-    file = getArgumentFile()
-    diretorioAtual = str(os.getcwd())
-    print("Diretório atual:"+diretorioAtual)
-    global diretorioPDFs
-    diretorioPDFs = diretorioAtual + '\\PDFs_Quebrados'
-    if not os.path.exists(diretorioPDFs): # Cria a pasta para armazenar os PDFs se elas não existirem
-        os.makedirs(diretorioPDFs)
-    quebrarPDF(file)
+    """Main method."""
+    file = get_argument_file()
+    current_directory = str(os.getcwd())
+    print("Diretório atual: " + current_directory)
+    # Cria a pasta para armazenar os PDFs se ela não existir
+    if not os.path.exists(DESTINATION_FOLDER):
+        os.makedirs(DESTINATION_FOLDER)
+    break_pdf(file)
     input("Pressione Enter para sair...")
 
 # ----------------------------------------------------------------
