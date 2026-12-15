@@ -1,8 +1,10 @@
+"""Module providing a method that breaks down a PDF file into its pages."""
+
 import os
 import sys
 import PyPDF2 # Usada na manipulação do PDF
 
-# Nota 9.72/10 no Pylint
+# Nota 9.86/10 no Pylint
 # OBS: precisa do Poppler instalado com o caminho da pasta bin dele no PATH
 # "python -m PyInstaller --onefile QuebraPDF.py"
 
